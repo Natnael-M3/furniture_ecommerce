@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "/api",
+  baseURL: import.meta.env.VITE_API_BASE_URL || "/api",
 });
 
 const PUBLIC_AUTH_PATHS = ["/auth/login/", "/auth/register/", "/auth/refresh/"];

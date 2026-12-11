@@ -554,7 +554,7 @@ export default function AdminDashboardPage({ user }) {
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-stone-900">Product Profitability &amp; Overhead Allocation</h3>
               <a
-                href="/api/finance/reports/export/"
+                href={`${import.meta.env.VITE_API_BASE_URL || "/api"}/finance/reports/export/`}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-semibold text-white"
               >
                 <Download className="h-3.5 w-3.5" /> Export Excel

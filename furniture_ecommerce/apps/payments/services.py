@@ -177,7 +177,7 @@ def verify_chapa_webhook_signature(
     """Validate Chapa webhook signature when CHAPA_WEBHOOK_SECRET is configured."""
     secret = settings.CHAPA_WEBHOOK_SECRET
     if not secret:
-        return True
+        return False
     if chapa_signature:
         expected_body = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
         if hmac.compare_digest(expected_body, chapa_signature):

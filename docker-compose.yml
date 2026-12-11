@@ -4,7 +4,7 @@ services:
     container_name: furniture_db
     restart: unless-stopped
     env_file:
-      - .env.docker.example
+      - .env.docker
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
@@ -25,7 +25,7 @@ services:
       db:
         condition: service_healthy
     env_file:
-      - .env.docker.example
+      - .env.docker
     environment:
       DB_ENGINE: postgresql
       POSTGRES_HOST: db
@@ -64,7 +64,7 @@ services:
       db:
         condition: service_healthy
     env_file:
-      - .env.docker.example
+      - .env.docker
     volumes:
       - pgadmin_data:/var/lib/pgadmin
       - ./pgadmin/servers.json:/pgadmin4/servers.json:ro

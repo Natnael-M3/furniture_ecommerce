@@ -23,6 +23,8 @@ media/
 .env
 .env.*
 !.env.example
+!.env.production.example
+!.env.docker.example
 !furniture_ecommerce/.env.example
 
 # Node / React / Vite

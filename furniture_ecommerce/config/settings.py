@@ -1,28 +1,68 @@
 """Django settings for furniture_ecommerce project."""
 import os
+import secrets
+import sys
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
-load_dotenv(BASE_DIR.parent / ".env.docker.example")
+load_dotenv(BASE_DIR.parent / ".env.docker")
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-insecure-change-me-in-production")
-DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() in ("1", "true", "yes")
-ALLOWED_HOSTS = [
-    h.strip()
-    for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,backend").split(",")
-    if h.strip()
-]
-CSRF_TRUSTED_ORIGINS = [
-    o.strip()
-    for o in os.environ.get(
-        "DJANGO_CSRF_TRUSTED_ORIGINS",
-        "http://localhost,http://127.0.0.1,http://localhost:5173,http://127.0.0.1:5173",
-    ).split(",")
-    if o.strip()
-]
+IS_TESTING = "test" in sys.argv
+DEBUG = os.environ.get("DJANGO_DEBUG", "False").lower() in ("1", "true", "yes")
+
+_INSECURE_SECRET_PLACEHOLDERS = {
+    "",
+    "dev-insecure-change-me-in-production",
+    "change-me-in-production",
+    "replace-with-strong-random-secret",
+    "replace-with-strong-random-secret-at-least-32-chars",
+}
+
+_raw_secret = (os.environ.get("DJANGO_SECRET_KEY") or os.environ.get("SECRET_KEY") or "").strip()
+if not DEBUG and not IS_TESTING:
+    if _raw_secret in _INSECURE_SECRET_PLACEHOLDERS or len(_raw_secret) < 32:
+        raise ImproperlyConfigured(
+            "DJANGO_SECRET_KEY must be set to a strong random secret (>=32 characters) when DJANGO_DEBUG=False."
+        )
+    SECRET_KEY = _raw_secret
+else:
+    SECRET_KEY = (
+        _raw_secret
+        if _raw_secret not in _INSECURE_SECRET_PLACEHOLDERS
+        else secrets.token_urlsafe(50)
+    )
+
+
+def _split_csv_env(name: str, default: str) -> list[str]:
+    return [item.strip() for item in os.environ.get(name, default).split(",") if item.strip()]
+
+
+ALLOWED_HOSTS = _split_csv_env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,backend")
+for _platform_host in (
+    os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip(),
+    os.environ.get("RAILWAY_PUBLIC_DOMAIN", "").strip(),
+):
+    if _platform_host and _platform_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_platform_host)
+
+CSRF_TRUSTED_ORIGINS = _split_csv_env(
+    "DJANGO_CSRF_TRUSTED_ORIGINS",
+    "http://localhost,http://127.0.0.1,http://localhost:5173,http://127.0.0.1:5173",
+)
+for _platform_host in (
+    os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip(),
+    os.environ.get("RAILWAY_PUBLIC_DOMAIN", "").strip(),
+):
+    if _platform_host:
+        _https_origin = f"https://{_platform_host}"
+        if _https_origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(_https_origin)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -84,8 +124,22 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-# Database: PostgreSQL in Docker/production (when DB_ENGINE=postgresql), SQLite fallback locally
-if os.environ.get("DB_ENGINE", "").lower() == "postgresql":
+# Database: DATABASE_URL or DB_ENGINE=postgresql for Docker/production; SQLite fallback locally
+_database_url = os.environ.get("DATABASE_URL", "").strip()
+if _database_url:
+    _parsed = urlparse(_database_url)
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _parsed.path.lstrip("/"),
+            "USER": unquote(_parsed.username or ""),
+            "PASSWORD": unquote(_parsed.password or ""),
+            "HOST": _parsed.hostname or "localhost",
+            "PORT": str(_parsed.port or 5432),
+            "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "60")),
+        }
+    }
+elif os.environ.get("DB_ENGINE", "").lower() == "postgresql":
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -94,6 +148,7 @@ if os.environ.get("DB_ENGINE", "").lower() == "postgresql":
             "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
             "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
             "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+            "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "60")),
         }
     }
 else:
@@ -127,15 +182,25 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-CORS_ALLOWED_ORIGINS = [
-    o.strip()
-    for o in os.environ.get(
-        "CORS_ALLOWED_ORIGINS",
-        "http://localhost,http://127.0.0.1,http://localhost:5173,http://127.0.0.1:5173",
-    ).split(",")
-    if o.strip()
-]
+CORS_ALLOWED_ORIGINS = _split_csv_env(
+    "CORS_ALLOWED_ORIGINS",
+    "http://localhost,http://127.0.0.1,http://localhost:5173,http://127.0.0.1:5173",
+)
 CORS_ALLOW_ALL_ORIGINS = DEBUG
+
+# Production HTTPS / Security headers (enable DJANGO_USE_HTTPS=True when behind TLS)
+USE_HTTPS = os.environ.get("DJANGO_USE_HTTPS", "False").lower() in ("1", "true", "yes")
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+if USE_HTTPS:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000
+    # SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    # SECURE_HSTS_PRELOAD = True
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
@@ -159,7 +224,7 @@ SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
-# Chapa Configuration (keep secret keys in .env)
+# Chapa Configuration (keep secret keys in env, never hardcoded)
 CHAPA_SECRET_KEY = os.environ.get("CHAPA_SECRET_KEY", "")
 CHAPA_WEBHOOK_SECRET = os.environ.get("CHAPA_WEBHOOK_SECRET", "")
 CHAPA_BASE_URL = os.environ.get("CHAPA_BASE_URL", "https://api.chapa.co/v1")
