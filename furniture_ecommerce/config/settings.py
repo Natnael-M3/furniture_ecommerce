@@ -102,10 +102,12 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+ROOT_URLCONF = "config.urls"
+
 CORS_ALLOWED_ORIGINS = [
     "https://furniture-ecommerce-natnael-m.vercel.app",
 ]
-ROOT_URLCONF = "config.urls"
+
 CSRF_TRUSTED_ORIGINS = [
     "https://furniture-ecommerce-natnael-m.vercel.app",
 ]
