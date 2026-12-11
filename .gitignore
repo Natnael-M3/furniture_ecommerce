@@ -1,0 +1,48 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Django local database, static build output & uploaded media
+*.sqlite3
+db.sqlite3
+furniture_ecommerce/db.sqlite3
+furniture_ecommerce/staticfiles/
+furniture_ecommerce/media/
+staticfiles/
+media/
+
+# Environment & secret files (contains live Chapa API key)
+.env
+.env.*
+!.env.example
+!furniture_ecommerce/.env.example
+
+# Node / React / Vite
+node_modules/
+frontend/node_modules/
+frontend/dist/
+dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.vite/
+
+# Docker / pgAdmin local data
+pgdata/
+pgadmin_data/
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

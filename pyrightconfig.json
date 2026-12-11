@@ -1,0 +1,13 @@
+{
+  "venvPath": "furniture_ecommerce",
+  "venv": ".venv",
+  "include": [
+    "furniture_ecommerce"
+  ],
+  "extraPaths": [
+    "furniture_ecommerce"
+  ],
+  "pythonVersion": "3.12",
+  "reportMissingImports": true,
+  "reportMissingModuleSource": false
+}
