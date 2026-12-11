@@ -4,7 +4,7 @@ import secrets
 import sys
 from datetime import timedelta
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
@@ -124,10 +124,20 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-# Database: DATABASE_URL or DB_ENGINE=postgresql for Docker/production; SQLite fallback locally
+# Database: DATABASE_URL or DB_ENGINE=postgresql for Docker/production;
+# SQLite fallback locally
 _database_url = os.environ.get("DATABASE_URL", "").strip()
+
 if _database_url:
     _parsed = urlparse(_database_url)
+    _query_params = parse_qs(_parsed.query)
+
+    _db_options = {}
+
+    for option in ("sslmode", "channel_binding"):
+        if option in _query_params:
+            _db_options[option] = _query_params[option][0]
+
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -137,6 +147,7 @@ if _database_url:
             "HOST": _parsed.hostname or "localhost",
             "PORT": str(_parsed.port or 5432),
             "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "60")),
+            "OPTIONS": _db_options,
         }
     }
 elif os.environ.get("DB_ENGINE", "").lower() == "postgresql":
