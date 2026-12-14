@@ -768,3 +768,48 @@ class FurniturePlatformBusinessRuleTests(APITestCase):
             media_resp = self.client.get(media_path)
             self.assertEqual(media_resp.status_code, status.HTTP_200_OK)
             media_resp.close()
+
+    def test_delete_ready_made_product_with_variants_and_soft_deactivate_with_history(self):
+        self.client.force_authenticate(user=self.admin)
+
+        # Case 1: Product with attributes & variant (no order/stock history) hard-deletes cleanly
+        temp_prod = Product.objects.create(
+            name="Temp Bench",
+            category=self.sofas,
+            product_code="BENCH-TMP-01",
+        )
+        attr = ProductAttribute.objects.create(product=temp_prod, name="Size")
+        val = AttributeValue.objects.create(attribute=attr, value="Medium")
+        v = ProductVariant.objects.create(
+            product=temp_prod, sku="BENCH-TMP-M", selling_price=Decimal("12000.00")
+        )
+        VariantAttributeValue.objects.create(variant=v, attribute_value=val)
+
+        del_resp = self.client.delete(f"/api/catalog/products/{temp_prod.id}/")
+        self.assertEqual(del_resp.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Product.objects.filter(id=temp_prod.id).exists())
+
+        # Case 2: Product with StockMovement history soft-deactivates & hides from default Shop list
+        record_manufacturing_batch(
+            variant=self.variant,
+            batch_number="MFG-DEL-01",
+            material_cost=Decimal("10000.00"),
+            labor_cost=Decimal("5000.00"),
+            other_production_cost=Decimal("1000.00"),
+            quantity_produced=2,
+            production_date=date.today(),
+            user=self.admin,
+        )
+        soft_resp = self.client.delete(f"/api/catalog/products/{self.product.id}/")
+        self.assertEqual(soft_resp.status_code, status.HTTP_200_OK)
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.is_active)
+        self.assertTrue(
+            VariantAttributeValue.objects.filter(variant=self.variant).exists()
+        )
+
+        shop_list = self.client.get("/api/catalog/products/").data["results"]
+        self.assertFalse(any(p["id"] == self.product.id for p in shop_list))
+
+        admin_all = self.client.get("/api/catalog/products/?include_inactive=true").data["results"]
+        self.assertTrue(any(p["id"] == self.product.id for p in admin_all))

@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.db import transaction
 from django.db.models import ProtectedError
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -14,6 +15,7 @@ from apps.catalog.models import (
     ProductAttribute,
     ProductImage,
     ProductVariant,
+    VariantAttributeValue,
 )
 from apps.catalog.serializers import (
     AttributeValueSerializer,
@@ -36,7 +38,12 @@ class CategoryViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = Category.objects.prefetch_related("subcategories")
         user = self.request.user
-        if not (user.is_authenticated and user.is_admin_user):
+        is_admin = user.is_authenticated and user.is_admin_user
+        include_inactive = self.request.query_params.get("include_inactive") == "true"
+        explicit_is_active = self.request.query_params.get("is_active")
+        if not is_admin:
+            qs = qs.filter(is_active=True)
+        elif self.action == "list" and not include_inactive and explicit_is_active is None:
             qs = qs.filter(is_active=True)
         if self.request.query_params.get("roots_only") == "true":
             qs = qs.filter(parent_category__isnull=True)
@@ -104,7 +111,12 @@ class ProductViewSet(viewsets.ModelViewSet):
             "images",
         )
         user = self.request.user
-        if not (user.is_authenticated and user.is_admin_user):
+        is_admin = user.is_authenticated and user.is_admin_user
+        include_inactive = self.request.query_params.get("include_inactive") == "true"
+        explicit_is_active = self.request.query_params.get("is_active")
+        if not is_admin:
+            qs = qs.filter(is_active=True)
+        elif self.action == "list" and not include_inactive and explicit_is_active is None:
             qs = qs.filter(is_active=True)
 
         min_price = self.request.query_params.get("min_price")
@@ -124,7 +136,11 @@ class ProductViewSet(viewsets.ModelViewSet):
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
         try:
-            instance.delete()
+            with transaction.atomic():
+                # Clear join links first so VariantAttributeValue -> AttributeValue (PROTECT)
+                # does not block deleting products that have no order/purchase/stock history.
+                VariantAttributeValue.objects.filter(variant__product=instance).delete()
+                instance.delete()
         except ProtectedError:
             instance.is_active = False
             instance.save(update_fields=["is_active"])

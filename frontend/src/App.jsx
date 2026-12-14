@@ -33,6 +33,8 @@ export default function App() {
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [paymentBanner, setPaymentBanner] = useState("");
+  const [shopNotice, setShopNotice] = useState("");
+  const [shopError, setShopError] = useState("");
   const [editingProduct, setEditingProduct] = useState(null);
 
   const loadCatalog = async (catId = selectedCategory, q = search) => {
@@ -108,8 +110,21 @@ export default function App() {
   const handleDeleteShopProduct = async (e, product) => {
     e.stopPropagation();
     if (!window.confirm(`Delete or deactivate "${product.name}"?`)) return;
-    await api.delete(`/catalog/products/${product.id}/`);
-    loadCatalog();
+    setShopNotice("");
+    setShopError("");
+    try {
+      const res = await api.delete(`/catalog/products/${product.id}/`);
+      setShopNotice(
+        res.data?.detail || `Deleted "${product.name}" from Ready-Made Shop.`
+      );
+      if (activeProduct?.id === product.id) setActiveProduct(null);
+      if (editingProduct?.id === product.id) setEditingProduct(null);
+      await loadCatalog();
+    } catch (err) {
+      setShopError(
+        err?.response?.data?.detail || `Could not delete "${product.name}".`
+      );
+    }
   };
 
   const handleSaveEditedProduct = async (e) => {
@@ -262,6 +277,17 @@ export default function App() {
                 </div>
               </div>
             </section>
+
+            {shopNotice && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800">
+                {shopNotice}
+              </div>
+            )}
+            {shopError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-700">
+                {shopError}
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative flex-1 min-w-[220px]">
