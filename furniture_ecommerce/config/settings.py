@@ -200,7 +200,7 @@ CORS_ALLOWED_ORIGINS = _split_csv_env(
     "CORS_ALLOWED_ORIGINS",
     "http://localhost,http://127.0.0.1,http://localhost:5173,http://127.0.0.1:5173,https://furniture-ecommerce-natnael-m.vercel.app",
 )
-CORS_ALLOW_ALL_ORIGINS = DEBUG
+CORS_ALLOW_ALL_ORIGINS = False
 
 # Production HTTPS / Security headers (enable DJANGO_USE_HTTPS=True when behind TLS)
 USE_HTTPS = os.environ.get("DJANGO_USE_HTTPS", "False").lower() in ("1", "true", "yes")
