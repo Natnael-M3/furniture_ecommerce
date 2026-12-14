@@ -64,6 +64,7 @@ function formatApiError(err, fallback) {
 
 export default function AdminCatalogPanel({ categories, products, onRefresh, onNotice, onError }) {
   const [catForm, setCatForm] = useState({ name: "", parent_category: "", description: "" });
+  const [seedingDefaults, setSeedingDefaults] = useState(false);
   const [prodForm, setProdForm] = useState({
     name: "",
     category: "",
@@ -109,6 +110,22 @@ export default function AdminCatalogPanel({ categories, products, onRefresh, onN
       onRefresh();
     } catch (err) {
       onError(formatApiError(err, "Could not create category."));
+    }
+  };
+
+  const loadDefaultCategories = async () => {
+    onError("");
+    setSeedingDefaults(true);
+    try {
+      const res = await api.post("/catalog/categories/seed-defaults/");
+      onNotice(
+        `Loaded default furniture categories (${res.data.created_count} created, ${res.data.total_categories} total).`
+      );
+      onRefresh();
+    } catch (err) {
+      onError(formatApiError(err, "Could not load default categories."));
+    } finally {
+      setSeedingDefaults(false);
     }
   };
 
@@ -334,9 +351,19 @@ export default function AdminCatalogPanel({ categories, products, onRefresh, onN
       <div className="grid gap-6 lg:grid-cols-2">
         {/* 1. Category / Subcategory Builder */}
         <form onSubmit={createCategory} className="rounded-2xl border border-stone-200 bg-white p-6 space-y-3">
-          <h3 className="flex items-center gap-2 text-lg font-bold">
-            <FolderPlus className="h-5 w-5 text-amber-700" /> Add Furniture Category / Type
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-lg font-bold">
+              <FolderPlus className="h-5 w-5 text-amber-700" /> Add Furniture Category / Type
+            </h3>
+            <button
+              type="button"
+              disabled={seedingDefaults}
+              onClick={loadDefaultCategories}
+              className="rounded-lg border border-amber-700/30 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+            >
+              {seedingDefaults ? "Loading..." : "Load Default Categories"}
+            </button>
+          </div>
           <p className="text-xs text-stone-500">
             Create main categories (e.g., Seating) or furniture types under a category (e.g., Sofas under Seating).
           </p>

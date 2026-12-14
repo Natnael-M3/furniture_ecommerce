@@ -372,7 +372,9 @@ export default function App() {
           <AccountPortalPage user={user} cart={cart} refreshCart={refreshCart} />
         )}
 
-        {page === "admin" && isAdmin && <AdminDashboardPage user={user} />}
+        {page === "admin" && isAdmin && (
+          <AdminDashboardPage user={user} onCatalogChange={() => loadCatalog()} />
+        )}
       </main>
 
       {/* Footer: Category Hierarchy shown only when logged in as Admin */}

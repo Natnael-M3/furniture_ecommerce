@@ -1,9 +1,12 @@
+from django.conf import settings
 from django.db.models import ProtectedError
 from rest_framework import status, viewsets
+from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
 from apps.accounts.permissions import IsAdminOrReadOnly, IsSuperuserOrAdmin
+from apps.catalog.defaults import ensure_default_categories
 from apps.catalog.models import (
     AttributeValue,
     Category,
@@ -38,6 +41,34 @@ class CategoryViewSet(viewsets.ModelViewSet):
         if self.request.query_params.get("roots_only") == "true":
             qs = qs.filter(parent_category__isnull=True)
         return qs
+
+    def list(self, request, *args, **kwargs):
+        if (
+            not getattr(settings, "IS_TESTING", False)
+            and getattr(settings, "AUTO_SEED_DEFAULT_CATEGORIES", True)
+            and not Category.objects.exists()
+        ):
+            ensure_default_categories()
+        return super().list(request, *args, **kwargs)
+
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="seed-defaults",
+        permission_classes=[IsSuperuserOrAdmin],
+    )
+    def seed_defaults(self, request):
+        created_count, _ = ensure_default_categories()
+        queryset = self.filter_queryset(self.get_queryset())
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(
+            {
+                "created_count": created_count,
+                "total_categories": queryset.count(),
+                "categories": serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()

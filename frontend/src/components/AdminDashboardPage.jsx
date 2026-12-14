@@ -26,7 +26,7 @@ const PRODUCTION_NEXT = {
   READY: { next: "DELIVERED", label: "Mark Delivered" },
 };
 
-export default function AdminDashboardPage({ user }) {
+export default function AdminDashboardPage({ user, onCatalogChange }) {
   const [tab, setTab] = useState("catalog");
   const [report, setReport] = useState(null);
   const [expenses, setExpenses] = useState([]);
@@ -80,32 +80,50 @@ export default function AdminDashboardPage({ user }) {
   const [errorMsg, setErrorMsg] = useState("");
 
   const loadAll = async () => {
-    try {
-      const results = await Promise.all([
-        api.get("/finance/reports/profitability/"),
-        api.get("/finance/expenses/"),
-        api.get("/finance/expense-categories/"),
-        api.get("/custom-furniture/requests/"),
-        api.get("/catalog/categories/"),
-        api.get("/catalog/products/"),
-        api.get("/custom-furniture/designs/"),
-        api.get("/custom-furniture/orders/"),
-        api.get("/custom-furniture/arts/"),
-        api.get("/custom-furniture/art-bookings/"),
-      ]);
-      setReport(results[0].data);
-      setExpenses(results[1].data.results || results[1].data || []);
-      setExpenseCats(results[2].data.results || results[2].data || []);
-      setCustomRequests(results[3].data.results || results[3].data || []);
-      setCategories(results[4].data.results || results[4].data || []);
-      setProducts(results[5].data.results || results[5].data || []);
-      setCustomDesigns(results[6].data.results || results[6].data || []);
-      setCustomOrders(results[7].data.results || results[7].data || []);
-      setDesignArts(results[8].data.results || results[8].data || []);
-      setArtBookings(results[9].data.results || results[9].data || []);
-    } catch {
-      // handled cleanly
+    const results = await Promise.allSettled([
+      api.get("/finance/reports/profitability/"),
+      api.get("/finance/expenses/"),
+      api.get("/finance/expense-categories/"),
+      api.get("/custom-furniture/requests/"),
+      api.get("/catalog/categories/"),
+      api.get("/catalog/products/"),
+      api.get("/custom-furniture/designs/"),
+      api.get("/custom-furniture/orders/"),
+      api.get("/custom-furniture/arts/"),
+      api.get("/custom-furniture/art-bookings/"),
+    ]);
+
+    const unwrap = (res) => (res.status === "fulfilled" ? res.value.data : null);
+    const listOf = (data) => (data ? data.results || data || [] : null);
+
+    const reportData = unwrap(results[0]);
+    if (reportData) setReport(reportData);
+    const expData = listOf(unwrap(results[1]));
+    if (expData) setExpenses(expData);
+    const expCatData = listOf(unwrap(results[2]));
+    if (expCatData) setExpenseCats(expCatData);
+    const reqData = listOf(unwrap(results[3]));
+    if (reqData) setCustomRequests(reqData);
+    const catData = listOf(unwrap(results[4]));
+    if (catData) setCategories(catData);
+    const prodData = listOf(unwrap(results[5]));
+    if (prodData) setProducts(prodData);
+    const designData = listOf(unwrap(results[6]));
+    if (designData) setCustomDesigns(designData);
+    const orderData = listOf(unwrap(results[7]));
+    if (orderData) setCustomOrders(orderData);
+    const artData = listOf(unwrap(results[8]));
+    if (artData) setDesignArts(artData);
+    const bookingData = listOf(unwrap(results[9]));
+    if (bookingData) setArtBookings(bookingData);
+
+    const catFailure = results[4].status === "rejected" ? results[4].reason : null;
+    if (catFailure) {
+      setErrorMsg(
+        catFailure?.response?.data?.detail || "Could not load furniture categories from the backend."
+      );
     }
+    onCatalogChange?.();
   };
 
   useEffect(() => {

@@ -53,7 +53,7 @@ for _platform_host in (
 
 CSRF_TRUSTED_ORIGINS = _split_csv_env(
     "DJANGO_CSRF_TRUSTED_ORIGINS",
-    "http://localhost,http://127.0.0.1,http://localhost:5173,http://127.0.0.1:5173",
+    "http://localhost,http://127.0.0.1,http://localhost:5173,http://127.0.0.1:5173,https://furniture-ecommerce-natnael-m.vercel.app",
 )
 for _platform_host in (
     os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip(),
@@ -103,10 +103,6 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 ROOT_URLCONF = "config.urls"
-
-CSRF_TRUSTED_ORIGINS = [
-    "https://furniture-ecommerce-natnael-m.vercel.app",
-]
 
 TEMPLATES = [
     {

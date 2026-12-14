@@ -3,9 +3,9 @@ from decimal import Decimal
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from apps.catalog.defaults import ensure_default_categories
 from apps.catalog.models import (
     AttributeValue,
-    Category,
     Product,
     ProductAttribute,
     ProductVariant,
@@ -24,78 +24,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         # Note: Admin/superuser accounts are created explicitly via `manage.py createsuperuser`.
-        hierarchy = {
-            "Seating": [
-                "Sofas",
-                "Sectionals",
-                "Loveseats",
-                "Armchairs",
-                "Recliners",
-                "Dining Chairs",
-                "Bar Stools",
-                "Benches",
-                "Ottomans",
-            ],
-            "Tables & Surfaces": [
-                "Dining Tables",
-                "Coffee Tables",
-                "End Tables",
-                "Console Tables",
-                "Desks",
-                "Nightstands",
-                "Workbenches",
-            ],
-            "Storage": [
-                "Wardrobes",
-                "Dressers",
-                "Chests of Drawers",
-                "Bookcases",
-                "Cabinets",
-                "Sideboards",
-                "Credenzas",
-                "Shelving",
-                "Shoe Racks",
-            ],
-            "Sleeping": [
-                "Bed Frames",
-                "Mattresses",
-                "Bunk Beds",
-                "Daybeds",
-                "Futons",
-                "Sleeper Sofas",
-                "Cribs",
-            ],
-            "Utility & Accent": [
-                "Coat Racks",
-                "Umbrella Stands",
-                "Room Dividers",
-                "Plant Stands",
-                "Media Consoles",
-                "Mirrors",
-            ],
-            "Office & Workspace": [
-                "Office Desks",
-                "Ergonomic Chairs",
-                "Conference Tables",
-                "Filing Cabinets",
-            ],
-            "Outdoor & Patio": [
-                "Patio Sofas",
-                "Garden Benches",
-                "Outdoor Dining Sets",
-            ],
-        }
-        cat_map = {}
-        for parent_name, children in hierarchy.items():
-            parent, _ = Category.objects.get_or_create(
-                name=parent_name, parent_category=None
-            )
-            cat_map[parent_name] = parent
-            for child_name in children:
-                child, _ = Category.objects.get_or_create(
-                    name=child_name, parent_category=parent
-                )
-                cat_map[child_name] = child
+        _, cat_map = ensure_default_categories()
 
         # Sample Product 1: Grey Sofa
         sofa, created = Product.objects.get_or_create(

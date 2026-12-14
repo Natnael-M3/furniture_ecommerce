@@ -30,6 +30,9 @@ else:
 echo "Running database migrations..."
 python manage.py migrate --noinput
 
+echo "Ensuring default furniture categories exist..."
+python manage.py seed_default_categories
+
 echo "Collecting static files..."
 python manage.py collectstatic --noinput
 

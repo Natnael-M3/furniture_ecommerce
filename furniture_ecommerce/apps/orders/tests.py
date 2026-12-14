@@ -694,3 +694,43 @@ class FurniturePlatformBusinessRuleTests(APITestCase):
         self.assertEqual(acc_resp.status_code, status.HTTP_200_OK)
         self.assertEqual(acc_resp.data["status"], "ACCEPTED")
         self.assertEqual(acc_resp.data["agreed_price"], "92000.00")
+
+    def test_seed_default_categories_endpoint_and_empty_catalog_autoseed(self):
+        # Customer cannot trigger seed-defaults
+        self.client.force_authenticate(user=self.customer)
+        cust_resp = self.client.post("/api/catalog/categories/seed-defaults/")
+        self.assertEqual(cust_resp.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Admin seeds default categories idempotently
+        self.client.force_authenticate(user=self.admin)
+        first_resp = self.client.post("/api/catalog/categories/seed-defaults/")
+        self.assertEqual(first_resp.status_code, status.HTTP_200_OK)
+        self.assertGreater(first_resp.data["created_count"], 0)
+        self.assertTrue(
+            any(
+                c["display_name"] == "Seating : Sofas"
+                for c in first_resp.data["categories"]
+            )
+        )
+
+        second_resp = self.client.post("/api/catalog/categories/seed-defaults/")
+        self.assertEqual(second_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(second_resp.data["created_count"], 0)
+
+        # Simulate fresh production DB (no categories yet) and verify GET auto-seeds
+        self.inventory.delete()
+        self.variant.delete()
+        self.product.delete()
+        Category.objects.filter(parent_category__isnull=False).delete()
+        Category.objects.all().delete()
+        self.assertEqual(Category.objects.count(), 0)
+
+        with override_settings(IS_TESTING=False, AUTO_SEED_DEFAULT_CATEGORIES=True):
+            list_resp = self.client.get("/api/catalog/categories/")
+        self.assertEqual(list_resp.status_code, status.HTTP_200_OK)
+        self.assertTrue(
+            any(c["name"] == "Seating" and c["parent_category"] is None for c in list_resp.data)
+        )
+        self.assertTrue(
+            any(c["display_name"] == "Seating : Sofas" for c in list_resp.data)
+        )
