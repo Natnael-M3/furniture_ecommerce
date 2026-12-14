@@ -4,8 +4,10 @@ import {
   Compass,
   Globe2,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Pencil,
+  RefreshCw,
   Search,
   ShoppingCart,
   Trash2,
@@ -35,18 +37,31 @@ export default function App() {
   const [paymentBanner, setPaymentBanner] = useState("");
   const [shopNotice, setShopNotice] = useState("");
   const [shopError, setShopError] = useState("");
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState("");
   const [editingProduct, setEditingProduct] = useState(null);
 
   const loadCatalog = async (catId = selectedCategory, q = search) => {
+    setCatalogLoading(true);
+    setCatalogError("");
     const params = {};
     if (catId) params.category = catId;
     if (q) params.search = q;
-    const [catRes, prodRes] = await Promise.all([
-      api.get("/catalog/categories/"),
-      api.get("/catalog/products/", { params }),
-    ]);
-    setCategories(catRes.data.results || catRes.data || []);
-    setProducts(prodRes.data.results || prodRes.data || []);
+    try {
+      const [catRes, prodRes] = await Promise.all([
+        api.get("/catalog/categories/"),
+        api.get("/catalog/products/", { params }),
+      ]);
+      setCategories(catRes.data.results || catRes.data || []);
+      setProducts(prodRes.data.results || prodRes.data || []);
+    } catch (err) {
+      setCatalogError(
+        err?.response?.data?.detail ||
+          "The showroom server is waking up or unreachable. Please wait a moment and try again."
+      );
+    } finally {
+      setCatalogLoading(false);
+    }
   };
 
   const refreshCart = async () => {
@@ -317,8 +332,85 @@ export default function App() {
                   </option>
                 ))}
               </select>
+              {catalogLoading && products.length > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Updating...
+                </span>
+              )}
             </div>
 
+            {catalogLoading && products.length === 0 ? (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/90 px-5 py-4">
+                  <div className="flex items-center gap-3">
+                    <Loader2 className="h-5 w-5 shrink-0 animate-spin text-amber-700" />
+                    <div>
+                      <div className="text-sm font-bold text-stone-900">
+                        Loading ND Furniture collection…
+                      </div>
+                      <div className="text-xs text-stone-600">
+                        Please wait a few seconds while we connect to the showroom server.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {[1, 2, 3, 4, 5, 6].map((n) => (
+                    <div
+                      key={n}
+                      className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-xs animate-pulse"
+                    >
+                      <div className="h-56 w-full bg-stone-200" />
+                      <div className="space-y-3 p-5">
+                        <div className="flex justify-between">
+                          <div className="h-3 w-20 rounded bg-stone-200" />
+                          <div className="h-4 w-16 rounded-full bg-stone-200" />
+                        </div>
+                        <div className="h-5 w-3/4 rounded bg-stone-200" />
+                        <div className="h-3 w-full rounded bg-stone-100" />
+                        <div className="h-3 w-2/3 rounded bg-stone-100" />
+                        <div className="flex justify-between border-t border-stone-100 pt-3">
+                          <div className="h-4 w-28 rounded bg-stone-200" />
+                          <div className="h-3 w-16 rounded bg-stone-200" />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : catalogError && products.length === 0 ? (
+              <div className="rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-xs space-y-3">
+                <div className="text-base font-bold text-stone-900">Unable to load furniture yet</div>
+                <p className="text-sm text-stone-600">{catalogError}</p>
+                <button
+                  type="button"
+                  onClick={() => loadCatalog()}
+                  className="inline-flex items-center gap-2 rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" /> Try Again
+                </button>
+              </div>
+            ) : products.length === 0 ? (
+              <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-xs space-y-3">
+                <div className="text-base font-bold text-stone-900">No ready-made furniture found</div>
+                <p className="text-sm text-stone-500">
+                  Try clearing your search or selecting another furniture category.
+                </p>
+                {(selectedCategory || search) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory("");
+                      setSearch("");
+                      loadCatalog("", "");
+                    }}
+                    className="rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800"
+                  >
+                    Show All Furniture
+                  </button>
+                )}
+              </div>
+            ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {products.map((product) => (
                 <div
@@ -379,6 +471,7 @@ export default function App() {
                 </div>
               ))}
             </div>
+            )}
           </div>
         )}
 
