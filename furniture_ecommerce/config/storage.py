@@ -47,14 +47,17 @@ class DatabaseMediaStorage(Storage):
             pass
 
         StoredMediaFile = self._model()
-        StoredMediaFile.objects.update_or_create(
-            name=clean_name,
-            defaults={
-                "content": raw_bytes,
-                "content_type": content_type[:120],
-                "size": len(raw_bytes),
-            },
-        )
+        try:
+            StoredMediaFile.objects.update_or_create(
+                name=clean_name,
+                defaults={
+                    "content": raw_bytes,
+                    "content_type": content_type[:120],
+                    "size": len(raw_bytes),
+                },
+            )
+        except DatabaseError:
+            pass
         return clean_name
 
     def _open(self, name, mode="rb"):

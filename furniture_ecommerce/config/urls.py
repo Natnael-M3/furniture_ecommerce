@@ -4,6 +4,7 @@ import posixpath
 from django.conf import settings
 from django.contrib import admin
 from django.core.files.storage import default_storage
+from django.db import DatabaseError
 from django.http import Http404, HttpResponse, JsonResponse
 from django.urls import include, path, re_path
 from django.views.static import serve
@@ -23,7 +24,10 @@ def serve_media_file(request, path):
 
     from apps.catalog.models import StoredMediaFile
 
-    record = StoredMediaFile.objects.filter(name=clean_path).first()
+    try:
+        record = StoredMediaFile.objects.filter(name=clean_path).first()
+    except DatabaseError:
+        record = None
     if record is not None:
         resp = HttpResponse(bytes(record.content), content_type=record.content_type)
         resp["Cache-Control"] = "public, max-age=604800"
