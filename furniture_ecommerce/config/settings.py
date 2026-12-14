@@ -104,10 +104,6 @@ MIDDLEWARE = [
 ]
 ROOT_URLCONF = "config.urls"
 
-CORS_ALLOWED_ORIGINS = [
-    "https://furniture-ecommerce-natnael-m.vercel.app",
-]
-
 CSRF_TRUSTED_ORIGINS = [
     "https://furniture-ecommerce-natnael-m.vercel.app",
 ]
@@ -202,7 +198,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 CORS_ALLOWED_ORIGINS = _split_csv_env(
     "CORS_ALLOWED_ORIGINS",
-    "http://localhost,http://127.0.0.1,http://localhost:5173,http://127.0.0.1:5173",
+    "http://localhost,http://127.0.0.1,http://localhost:5173,http://127.0.0.1:5173,https://furniture-ecommerce-natnael-m.vercel.app",
 )
 CORS_ALLOW_ALL_ORIGINS = DEBUG
 
