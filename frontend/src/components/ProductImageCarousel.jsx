@@ -25,6 +25,7 @@ export default function ProductImageCarousel({
   const [brokenUrls, setBrokenUrls] = useState({});
 
   useEffect(() => {
+    setBrokenUrls({});
     if (preferredImageUrl) {
       const target = resolveMediaUrl(preferredImageUrl);
       const idx = ordered.findIndex(
@@ -36,7 +37,7 @@ export default function ProductImageCarousel({
       }
     }
     setIndex(0);
-  }, [preferredImageUrl, ordered.length]);
+  }, [preferredImageUrl, images]);
 
   if (!ordered.length) return null;
 

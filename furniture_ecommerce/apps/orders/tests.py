@@ -738,11 +738,13 @@ class FurniturePlatformBusinessRuleTests(APITestCase):
     def test_uploaded_product_photo_served_when_debug_false(self):
         import tempfile
         from urllib.parse import urlparse
+        from apps.catalog.models import StoredMediaFile
 
         buf = BytesIO()
         Image.new("RGB", (24, 24), color="saddlebrown").save(buf, format="PNG")
+        img_bytes = buf.getvalue()
         img_file = SimpleUploadedFile(
-            "sofa_prod.png", buf.getvalue(), content_type="image/png"
+            "sofa_prod.png", img_bytes, content_type="image/png"
         )
 
         with tempfile.TemporaryDirectory() as tmp_media, override_settings(
@@ -762,11 +764,18 @@ class FurniturePlatformBusinessRuleTests(APITestCase):
             )
             self.assertEqual(up_resp.status_code, status.HTTP_201_CREATED)
             self.assertTrue(up_resp.data["image"].startswith("https://"))
+            self.assertEqual(StoredMediaFile.objects.count(), 1)
 
             media_path = urlparse(up_resp.data["image"]).path
+
+        # Even after tmp_media directory is wiped (simulating Render ephemeral disk reset),
+        # the uploaded photo still serves 200 OK from StoredMediaFile in PostgreSQL.
+        with override_settings(DEBUG=False, SERVE_MEDIA=True):
             self.client.force_authenticate(user=None)
             media_resp = self.client.get(media_path)
             self.assertEqual(media_resp.status_code, status.HTTP_200_OK)
+            self.assertEqual(media_resp.content, img_bytes)
+            self.assertEqual(media_resp.headers.get("Access-Control-Allow-Origin"), "*")
             media_resp.close()
 
     def test_delete_ready_made_product_with_variants_and_soft_deactivate_with_history(self):

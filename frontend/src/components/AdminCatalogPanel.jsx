@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { FolderPlus, ImagePlus, Layers, PackagePlus, Sparkles, Trash2 } from "lucide-react";
-import api, { formatETB } from "../api/client";
+import api, { formatETB, resolveMediaUrl } from "../api/client";
 
 const CATEGORY_PRESETS = {
   sofa: [
@@ -198,10 +198,21 @@ export default function AdminCatalogPanel({ categories, products, onRefresh, onN
           uploadedCount ? ` with ${uploadedCount} photo(s)` : ""
         }. Now define its attributes & variants below.`
       );
-      onRefresh();
+      await onRefresh();
     } catch (err) {
-      onRefresh();
+      await onRefresh();
       onError(formatApiError(err, "Could not create product or upload photo."));
+    }
+  };
+
+  const deleteProductImage = async (imgId) => {
+    onError("");
+    try {
+      await api.delete(`/catalog/images/${imgId}/`);
+      onNotice("Product photo removed.");
+      await onRefresh();
+    } catch (err) {
+      onError(formatApiError(err, "Could not delete product photo."));
     }
   };
 
@@ -500,26 +511,36 @@ export default function AdminCatalogPanel({ categories, products, onRefresh, onN
                 multiple
                 accept="image/*"
                 className="hidden"
-                onChange={(e) => handleAddProductPhotos(e.target.files)}
+                onChange={(e) => {
+                  handleAddProductPhotos(e.target.files);
+                  e.target.value = "";
+                }}
               />
             </label>
             {photoFiles.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {photoFiles.map((f, idx) => (
-                  <span
+                  <div
                     key={`${f.name}-${idx}`}
-                    className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] text-stone-700"
+                    className="relative flex items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 p-1 pr-2 text-[11px] text-stone-700"
                   >
-                    {idx === 0 ? "★ " : ""}
-                    {f.name}
+                    <img
+                      src={URL.createObjectURL(f)}
+                      alt={f.name}
+                      className="h-9 w-9 rounded object-cover"
+                    />
+                    <span className="max-w-[110px] truncate">
+                      {idx === 0 ? "★ " : ""}
+                      {f.name}
+                    </span>
                     <button
                       type="button"
                       onClick={() => removeQueuedPhoto(idx)}
-                      className="ml-1 font-bold text-rose-600 hover:text-rose-800"
+                      className="ml-0.5 font-bold text-rose-600 hover:text-rose-800"
                     >
                       ×
                     </button>
-                  </span>
+                  </div>
                 ))}
               </div>
             )}
@@ -638,6 +659,34 @@ export default function AdminCatalogPanel({ categories, products, onRefresh, onN
                 <div className="text-xs font-bold text-stone-700">
                   Product Gallery Photos ({(selectedProduct.images || []).filter((i) => !i.variant).length}/5 uploaded)
                 </div>
+                {(selectedProduct.images || []).filter((i) => !i.variant).length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {(selectedProduct.images || [])
+                      .filter((i) => !i.variant)
+                      .map((img) => (
+                        <div key={img.id} className="relative h-14 w-14 overflow-hidden rounded-lg border border-stone-200 bg-white">
+                          <img
+                            src={resolveMediaUrl(img.image)}
+                            alt={selectedProduct.name}
+                            className="h-full w-full object-cover"
+                          />
+                          {img.is_primary && (
+                            <span className="absolute left-0.5 top-0.5 rounded bg-amber-600 px-1 text-[9px] font-bold text-white">
+                              ★
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => deleteProductImage(img.id)}
+                            title="Delete photo"
+                            className="absolute right-0.5 top-0.5 rounded-full bg-black/70 px-1 text-[10px] font-bold text-white hover:bg-rose-700"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="flex flex-1 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-stone-300 bg-white px-3 py-1.5 text-xs text-stone-600">
                     <ImagePlus className="h-4 w-4 text-amber-700" />
@@ -651,7 +700,10 @@ export default function AdminCatalogPanel({ categories, products, onRefresh, onN
                       multiple
                       accept="image/*"
                       className="hidden"
-                      onChange={(e) => setExtraPhotoFiles(Array.from(e.target.files || []).slice(0, 5))}
+                      onChange={(e) => {
+                        setExtraPhotoFiles(Array.from(e.target.files || []).slice(0, 5));
+                        e.target.value = "";
+                      }}
                     />
                   </label>
                   <button

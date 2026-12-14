@@ -123,7 +123,7 @@ export default function AdminDashboardPage({ user, onCatalogChange }) {
         catFailure?.response?.data?.detail || "Could not load furniture categories from the backend."
       );
     }
-    onCatalogChange?.();
+    await onCatalogChange?.();
   };
 
   useEffect(() => {

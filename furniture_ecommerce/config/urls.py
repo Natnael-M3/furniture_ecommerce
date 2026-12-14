@@ -1,6 +1,10 @@
+import mimetypes
+import posixpath
+
 from django.conf import settings
 from django.contrib import admin
-from django.http import Http404, JsonResponse
+from django.core.files.storage import default_storage
+from django.http import Http404, HttpResponse, JsonResponse
 from django.urls import include, path, re_path
 from django.views.static import serve
 
@@ -12,7 +16,31 @@ def health_check(request):
 def serve_media_file(request, path):
     if not getattr(settings, "SERVE_MEDIA", True):
         raise Http404("Media serving is disabled.")
-    return serve(request, path, document_root=settings.MEDIA_ROOT)
+
+    clean_path = posixpath.normpath((path or "").replace("\\", "/")).lstrip("/")
+    if not clean_path or clean_path.startswith("..") or "/../" in clean_path:
+        raise Http404("Invalid media path.")
+
+    from apps.catalog.models import StoredMediaFile
+
+    record = StoredMediaFile.objects.filter(name=clean_path).first()
+    if record is not None:
+        resp = HttpResponse(bytes(record.content), content_type=record.content_type)
+        resp["Cache-Control"] = "public, max-age=604800"
+        resp["Access-Control-Allow-Origin"] = "*"
+        return resp
+
+    if default_storage.exists(clean_path):
+        guessed_type = mimetypes.guess_type(clean_path)[0] or "application/octet-stream"
+        with default_storage.open(clean_path, "rb") as fh:
+            resp = HttpResponse(fh.read(), content_type=guessed_type)
+        resp["Cache-Control"] = "public, max-age=604800"
+        resp["Access-Control-Allow-Origin"] = "*"
+        return resp
+
+    resp = serve(request, clean_path, document_root=settings.MEDIA_ROOT)
+    resp["Access-Control-Allow-Origin"] = "*"
+    return resp
 
 
 urlpatterns = [

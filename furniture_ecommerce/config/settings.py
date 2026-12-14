@@ -192,6 +192,15 @@ MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", str(BASE_DIR / "media")))
 MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 SERVE_MEDIA = os.environ.get("DJANGO_SERVE_MEDIA", "True").lower() in ("1", "true", "yes")
 
+STORAGES = {
+    "default": {
+        "BACKEND": "config.storage.DatabaseMediaStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 CORS_ALLOWED_ORIGINS = _split_csv_env(
