@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { AlertCircle, Bell, CheckCircle2, ShoppingBag, Star, X } from "lucide-react";
-import api, { formatETB } from "../api/client";
+import api, { formatETB, resolveMediaUrl } from "../api/client";
 import ProductImageCarousel from "./ProductImageCarousel";
 
 export default function ProductDetailModal({ product, onClose, onAddedToCart, onRequireAuth, user }) {
@@ -31,10 +31,11 @@ export default function ProductDetailModal({ product, onClose, onAddedToCart, on
   }, [product, selectedAttrs]);
 
   const available = matchedVariant?.available_stock || 0;
-  const displayImage =
+  const displayImage = resolveMediaUrl(
     product.images?.find((img) => img.variant === matchedVariant?.id)?.image ||
-    product.images?.find((img) => img.is_primary)?.image ||
-    product.images?.[0]?.image;
+      product.images?.find((img) => img.is_primary)?.image ||
+      product.images?.[0]?.image
+  );
 
   const handleAddToCart = async () => {
     if (!matchedVariant || available <= 0) return;

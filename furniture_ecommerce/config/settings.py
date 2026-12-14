@@ -188,7 +188,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STATIC_ROOT.mkdir(parents=True, exist_ok=True)
 
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", str(BASE_DIR / "media")))
+MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
+SERVE_MEDIA = os.environ.get("DJANGO_SERVE_MEDIA", "True").lower() in ("1", "true", "yes")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -200,11 +202,11 @@ CORS_ALLOW_ALL_ORIGINS = False
 
 # Production HTTPS / Security headers (enable DJANGO_USE_HTTPS=True when behind TLS)
 USE_HTTPS = os.environ.get("DJANGO_USE_HTTPS", "False").lower() in ("1", "true", "yes")
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
 if USE_HTTPS:
-    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Compass, Send, Upload } from "lucide-react";
-import api from "../api/client";
+import api, { resolveMediaUrl } from "../api/client";
 
 export default function CustomGalleryPage({ user, categories, onRequireAuth }) {
   const [designs, setDesigns] = useState([]);
@@ -52,9 +52,7 @@ export default function CustomGalleryPage({ user, categories, onRequireAuth }) {
       for (const file of files) {
         const fd = new FormData();
         fd.append("image", file);
-        await api.post(`/custom-furniture/requests/${reqId}/images/`, fd, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
+        await api.post(`/custom-furniture/requests/${reqId}/images/`, fd);
       }
       setStatusMsg(
         `Booking request ${res.data.request_number} submitted! Our team will contact you via ${form.preferred_contact_method} to discuss your quotation.`
@@ -107,7 +105,7 @@ export default function CustomGalleryPage({ user, categories, onRequireAuth }) {
               <div>
                 {design.cover_image && (
                   <img
-                    src={design.cover_image}
+                    src={resolveMediaUrl(design.cover_image)}
                     alt={design.name}
                     className="mb-3 h-44 w-full rounded-xl object-cover bg-stone-100"
                   />

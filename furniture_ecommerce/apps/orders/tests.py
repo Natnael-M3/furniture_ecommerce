@@ -734,3 +734,37 @@ class FurniturePlatformBusinessRuleTests(APITestCase):
         self.assertTrue(
             any(c["display_name"] == "Seating : Sofas" for c in list_resp.data)
         )
+
+    def test_uploaded_product_photo_served_when_debug_false(self):
+        import tempfile
+        from urllib.parse import urlparse
+
+        buf = BytesIO()
+        Image.new("RGB", (24, 24), color="saddlebrown").save(buf, format="PNG")
+        img_file = SimpleUploadedFile(
+            "sofa_prod.png", buf.getvalue(), content_type="image/png"
+        )
+
+        with tempfile.TemporaryDirectory() as tmp_media, override_settings(
+            DEBUG=False, MEDIA_ROOT=tmp_media, SERVE_MEDIA=True
+        ):
+            self.client.force_authenticate(user=self.admin)
+            up_resp = self.client.post(
+                "/api/catalog/images/",
+                {
+                    "product": self.product.id,
+                    "image": img_file,
+                    "is_primary": "true",
+                    "display_order": 0,
+                },
+                format="multipart",
+                HTTP_X_FORWARDED_PROTO="https",
+            )
+            self.assertEqual(up_resp.status_code, status.HTTP_201_CREATED)
+            self.assertTrue(up_resp.data["image"].startswith("https://"))
+
+            media_path = urlparse(up_resp.data["image"]).path
+            self.client.force_authenticate(user=None)
+            media_resp = self.client.get(media_path)
+            self.assertEqual(media_resp.status_code, status.HTTP_200_OK)
+            media_resp.close()

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
+import { resolveMediaUrl } from "../api/client";
 
 export default function ProductImageCarousel({
   images = [],
@@ -9,7 +10,10 @@ export default function ProductImageCarousel({
   showThumbnails = false,
 }) {
   const ordered = useMemo(() => {
-    const list = [...(images || [])];
+    const list = (images || []).map((img) => ({
+      ...img,
+      resolvedUrl: resolveMediaUrl(img.image),
+    }));
     list.sort((a, b) => {
       if (a.is_primary !== b.is_primary) return a.is_primary ? -1 : 1;
       return (a.display_order || 0) - (b.display_order || 0);
@@ -18,10 +22,14 @@ export default function ProductImageCarousel({
   }, [images]);
 
   const [index, setIndex] = useState(0);
+  const [brokenUrls, setBrokenUrls] = useState({});
 
   useEffect(() => {
     if (preferredImageUrl) {
-      const idx = ordered.findIndex((img) => img.image === preferredImageUrl);
+      const target = resolveMediaUrl(preferredImageUrl);
+      const idx = ordered.findIndex(
+        (img) => img.resolvedUrl === target || img.image === preferredImageUrl
+      );
       if (idx >= 0) {
         setIndex(idx);
         return;
@@ -34,6 +42,7 @@ export default function ProductImageCarousel({
 
   const safeIndex = index % ordered.length;
   const current = ordered[safeIndex];
+  const isBroken = !current.resolvedUrl || Boolean(brokenUrls[current.resolvedUrl]);
 
   const prev = (e) => {
     e.stopPropagation();
@@ -48,7 +57,21 @@ export default function ProductImageCarousel({
   return (
     <div>
       <div className={`group relative overflow-hidden bg-stone-100 ${heightClass}`}>
-        <img src={current.image} alt={alt} className="h-full w-full object-cover" />
+        {isBroken ? (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-stone-400">
+            <ImageOff className="h-6 w-6" />
+            <span className="text-[11px] font-medium">Photo unavailable</span>
+          </div>
+        ) : (
+          <img
+            src={current.resolvedUrl}
+            alt={alt}
+            onError={() =>
+              setBrokenUrls((prev) => ({ ...prev, [current.resolvedUrl]: true }))
+            }
+            className="h-full w-full object-cover"
+          />
+        )}
         {ordered.length > 1 && (
           <>
             <button
@@ -97,7 +120,11 @@ export default function ProductImageCarousel({
                 i === safeIndex ? "border-amber-700" : "border-transparent opacity-70 hover:opacity-100"
               }`}
             >
-              <img src={img.image} alt={`${alt} ${i + 1}`} className="h-full w-full object-cover" />
+              <img
+                src={img.resolvedUrl}
+                alt={`${alt} ${i + 1}`}
+                className="h-full w-full object-cover"
+              />
             </button>
           ))}
         </div>

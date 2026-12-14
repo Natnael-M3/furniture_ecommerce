@@ -31,6 +31,32 @@ api.interceptors.response.use(
   }
 );
 
+export function resolveMediaUrl(url) {
+  if (!url) return "";
+  const raw = String(url).trim();
+  if (!raw) return "";
+
+  const apiBase = import.meta.env.VITE_API_BASE_URL || "/api";
+  const backendOrigin = apiBase.startsWith("http")
+    ? apiBase.replace(/\/api\/?$/, "").replace(/\/$/, "")
+    : "";
+
+  if (/^https?:\/\//i.test(raw)) {
+    if (
+      typeof window !== "undefined" &&
+      window.location.protocol === "https:" &&
+      raw.startsWith("http://") &&
+      !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(raw)
+    ) {
+      return `https://${raw.slice(7)}`;
+    }
+    return raw;
+  }
+
+  const normalizedPath = raw.startsWith("/") ? raw : `/${raw}`;
+  return backendOrigin ? `${backendOrigin}${normalizedPath}` : normalizedPath;
+}
+
 export function formatETB(value) {
   const num = Number(value || 0);
   return `${num.toLocaleString("en-ET", {

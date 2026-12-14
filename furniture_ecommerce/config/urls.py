@@ -1,12 +1,18 @@
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
-from django.http import JsonResponse
-from django.urls import include, path
+from django.http import Http404, JsonResponse
+from django.urls import include, path, re_path
+from django.views.static import serve
 
 
 def health_check(request):
     return JsonResponse({"status": "ok", "service": "furniture_ecommerce"})
+
+
+def serve_media_file(request, path):
+    if not getattr(settings, "SERVE_MEDIA", True):
+        raise Http404("Media serving is disabled.")
+    return serve(request, path, document_root=settings.MEDIA_ROOT)
 
 
 urlpatterns = [
@@ -25,5 +31,8 @@ urlpatterns = [
     path("api/finance/", include("apps.finance.urls")),
     path("api/reviews/", include("apps.reviews.urls")),
 ]
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+media_prefix = settings.MEDIA_URL.lstrip("/")
+urlpatterns += [
+    re_path(rf"^{media_prefix}(?P<path>.*)$", serve_media_file),
+]

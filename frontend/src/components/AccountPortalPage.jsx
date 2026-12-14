@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Check, CreditCard, Package, RotateCcw, Trash2, X } from "lucide-react";
-import api, { formatETB } from "../api/client";
+import api, { formatETB, resolveMediaUrl } from "../api/client";
 
 const CUSTOM_STEPS = [
   { key: "QUOTATION_ACCEPTED", label: "Order Created" },
@@ -299,7 +299,7 @@ export default function AccountPortalPage({ user, cart, refreshCart }) {
               {(req.images || []).length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {req.images.map((img) => (
-                    <img key={img.id} src={img.image} alt="Uploaded reference" className="h-12 w-12 rounded-lg object-cover border" />
+                    <img key={img.id} src={resolveMediaUrl(img.image)} alt="Uploaded reference" className="h-12 w-12 rounded-lg object-cover border" />
                   ))}
                 </div>
               )}

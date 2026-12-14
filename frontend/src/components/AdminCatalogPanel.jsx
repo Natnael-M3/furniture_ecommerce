@@ -177,23 +177,31 @@ export default function AdminCatalogPanel({ categories, products, onRefresh, onN
         is_active: true,
       });
       const newProduct = res.data;
-      for (let idx = 0; idx < photoFiles.slice(0, 5).length; idx++) {
-        const fd = new FormData();
-        fd.append("product", newProduct.id);
-        fd.append("image", photoFiles[idx]);
-        fd.append("is_primary", idx === 0 ? "true" : "false");
-        fd.append("display_order", String(idx));
-        await api.post("/catalog/images/", fd, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
-      }
       setSelectedProductId(String(newProduct.id));
       setProdForm({ name: "", category: "", product_code: "", description: "", is_featured: true });
+
+      const queuedPhotos = photoFiles.slice(0, 5);
       setPhotoFiles([]);
-      onNotice(`Product "${newProduct.name}" created. Now define its attributes & variants below.`);
+      let uploadedCount = 0;
+      for (let idx = 0; idx < queuedPhotos.length; idx++) {
+        const fd = new FormData();
+        fd.append("product", newProduct.id);
+        fd.append("image", queuedPhotos[idx]);
+        fd.append("is_primary", idx === 0 ? "true" : "false");
+        fd.append("display_order", String(idx));
+        await api.post("/catalog/images/", fd);
+        uploadedCount += 1;
+      }
+
+      onNotice(
+        `Product "${newProduct.name}" created${
+          uploadedCount ? ` with ${uploadedCount} photo(s)` : ""
+        }. Now define its attributes & variants below.`
+      );
       onRefresh();
     } catch (err) {
-      onError(formatApiError(err, "Could not create product."));
+      onRefresh();
+      onError(formatApiError(err, "Could not create product or upload photo."));
     }
   };
 
@@ -215,9 +223,7 @@ export default function AdminCatalogPanel({ categories, products, onRefresh, onN
         fd.append("image", toUpload[i]);
         fd.append("is_primary", currentGalleryCount === 0 && i === 0 ? "true" : "false");
         fd.append("display_order", String(currentGalleryCount + i));
-        await api.post("/catalog/images/", fd, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
+        await api.post("/catalog/images/", fd);
       }
       setExtraPhotoFiles([]);
       onNotice(`Uploaded ${toUpload.length} photo(s) for ${selectedProduct.name}.`);
@@ -324,9 +330,7 @@ export default function AdminCatalogPanel({ categories, products, onRefresh, onN
         fd.append("variant", res.data.id);
         fd.append("image", variantPhoto);
         fd.append("is_primary", "false");
-        await api.post("/catalog/images/", fd, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
+        await api.post("/catalog/images/", fd);
       }
       setVariantForm({
         sku: "",

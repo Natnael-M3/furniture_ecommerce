@@ -14,7 +14,7 @@ import {
   Receipt,
   X,
 } from "lucide-react";
-import api, { formatETB } from "../api/client";
+import api, { formatETB, resolveMediaUrl } from "../api/client";
 import AdminCatalogPanel from "./AdminCatalogPanel";
 import AdminInventoryPanel from "./AdminInventoryPanel";
 
@@ -195,9 +195,7 @@ export default function AdminDashboardPage({ user, onCatalogChange }) {
       if (designForm.reference_url) fd.append("reference_url", designForm.reference_url);
       if (designImage) fd.append("cover_image", designImage);
       fd.append("is_active", "true");
-      await api.post("/custom-furniture/designs/", fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      await api.post("/custom-furniture/designs/", fd);
       setDesignForm({ name: "", category: "", description: "", reference_url: "" });
       setDesignImage(null);
       setNotice("Custom design inspiration published to gallery.");
@@ -220,9 +218,7 @@ export default function AdminDashboardPage({ user, onCatalogChange }) {
       fd.append("lead_time_days", artForm.lead_time_days || "21");
       if (artImage) fd.append("image", artImage);
       fd.append("is_active", "true");
-      await api.post("/custom-furniture/arts/", fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      await api.post("/custom-furniture/arts/", fd);
       setArtForm({ title: "", origin_country: "Italy", category: "", description: "", estimated_price: "", lead_time_days: "21" });
       setArtImage(null);
       setNotice("International Design Art published to Select Arts gallery.");
@@ -390,7 +386,7 @@ export default function AdminDashboardPage({ user, onCatalogChange }) {
                 {designArts.map((a) => (
                   <div key={a.id} className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 p-3">
                     <div className="flex items-center gap-3">
-                      {a.image && <img src={a.image} alt={a.title} className="h-12 w-12 rounded-lg object-cover" />}
+                      {a.image && <img src={resolveMediaUrl(a.image)} alt={a.title} className="h-12 w-12 rounded-lg object-cover" />}
                       <div>
                         <div className="font-bold text-stone-900">{a.title}</div>
                         <div className="text-xs text-stone-500">
@@ -537,7 +533,7 @@ export default function AdminDashboardPage({ user, onCatalogChange }) {
             {customDesigns.map((d) => (
               <div key={d.id} className="flex items-center gap-3 rounded-xl border border-stone-200 p-3">
                 {d.cover_image && (
-                  <img src={d.cover_image} alt={d.name} className="h-14 w-14 rounded-lg object-cover" />
+                  <img src={resolveMediaUrl(d.cover_image)} alt={d.name} className="h-14 w-14 rounded-lg object-cover" />
                 )}
                 <div>
                   <div className="font-bold text-stone-900">{d.name}</div>
@@ -649,11 +645,14 @@ export default function AdminDashboardPage({ user, onCatalogChange }) {
                   </div>
                   {(req.images || []).length > 0 && (
                     <div className="flex flex-wrap gap-2 pt-1">
-                      {req.images.map((img) => (
-                        <a key={img.id} href={img.image} target="_blank" rel="noreferrer">
-                          <img src={img.image} alt="Reference" className="h-14 w-14 rounded-lg object-cover border" />
-                        </a>
-                      ))}
+                      {req.images.map((img) => {
+                        const imgUrl = resolveMediaUrl(img.image);
+                        return (
+                          <a key={img.id} href={imgUrl} target="_blank" rel="noreferrer">
+                            <img src={imgUrl} alt="Reference" className="h-14 w-14 rounded-lg object-cover border" />
+                          </a>
+                        );
+                      })}
                     </div>
                   )}
                   {(req.quotations || []).length > 0 && (

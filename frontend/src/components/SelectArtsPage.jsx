@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Clock, Globe2, Palette, Send, Sparkles, X } from "lucide-react";
-import api, { formatETB } from "../api/client";
+import api, { formatETB, resolveMediaUrl } from "../api/client";
 
 export default function SelectArtsPage({ user, onRequireAuth }) {
   const [arts, setArts] = useState([]);
@@ -142,7 +142,7 @@ export default function SelectArtsPage({ user, onRequireAuth }) {
               <div className="relative h-56 w-full overflow-hidden bg-gradient-to-br from-stone-100 to-amber-50">
                 {art.image ? (
                   <img
-                    src={art.image}
+                    src={resolveMediaUrl(art.image)}
                     alt={art.title}
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   />
